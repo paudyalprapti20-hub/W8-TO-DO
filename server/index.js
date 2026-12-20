@@ -6,6 +6,8 @@ const cors = require('cors');
 
 const connectDB = require('./config/db');
 const taskRoutes = require('./routes/taskRoutes');
+const authRouter = require('./routes/authRouter');
+const auth = require('./middleware/auth');
 const errorHandler = require('./middleware/errorMiddleware');
 
 const app = express();
@@ -22,8 +24,11 @@ app.get('/', (req, res) => {
     });
 });
 
-// Task routes
-app.use('/api/tasks', taskRoutes);
+// Authentication routes
+app.use('/api/auth', authRouter);
+
+// Protected task routes using JWT token
+app.use('/api/tasks', auth, taskRoutes);
 
 // Handle undefined routes
 app.use((req, res, next) => {
@@ -32,12 +37,18 @@ app.use((req, res, next) => {
     next(error);
 });
 
+// Error handling middleware
 app.use(errorHandler);
 
 // Start server after database connection
 const PORT = process.env.PORT || 5000;
+
 const startServer = async () => {
     try {
+        if (!process.env.JWT_SECRET) {
+            throw new Error('JWT_SECRET is missing');
+        }
+
         await connectDB();
 
         app.listen(PORT, () => {
